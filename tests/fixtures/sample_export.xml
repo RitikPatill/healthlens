@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<HealthData locale="en_US">
+  <Record type="HKQuantityTypeIdentifierStepCount"
+          startDate="2024-01-01 08:00:00 +0000"
+          endDate="2024-01-01 08:30:00 +0000"
+          value="3500"/>
+  <Record type="HKQuantityTypeIdentifierRestingHeartRate"
+          startDate="2024-01-01 06:00:00 +0000"
+          endDate="2024-01-01 06:00:00 +0000"
+          value="58"/>
+  <Record type="HKCategoryTypeIdentifierSleepAnalysis"
+          startDate="2024-01-01 23:00:00 +0000"
+          endDate="2024-01-02 06:30:00 +0000"
+          value="HKCategoryValueSleepAnalysisAsleep"/>
+  <Record type="HKQuantityTypeIdentifierActiveEnergyBurned"
+          startDate="2024-01-01 09:00:00 +0000"
+          endDate="2024-01-01 09:30:00 +0000"
+          value="420.5"/>
+</HealthData>

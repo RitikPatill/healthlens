@@ -9,16 +9,20 @@
 
 ---
 
-## What works (M1 — scaffold)
+## What works (M2 — data ingestion + parsing)
 
-- `src/healthlens/` package layout is in place
-- `GET /health` returns `{"status": "ok"}` — confirms the server starts
-- `config.py` loads settings from environment / `.env` via pydantic-settings (API key, anomaly threshold)
-- All runtime and test dependencies pinned in `requirements.txt`
-- `tests/test_health_endpoint.py` passes against the live FastAPI test client
+- `POST /upload` accepts an Apple Health `export.xml` or a Garmin/Fitbit `.csv` and returns normalised daily records as JSON
+- `src/healthlens/parser.py` parses step count, resting HR (mean per day), sleep duration (asleep records only, attributed to start date), and active energy from Apple Health XML; validates required columns for CSV uploads
+- Normalised DataFrame columns: `date, steps, sleep_hours, resting_hr, active_kcal`
+- 11 unit + integration tests covering both parsers and the upload endpoint (all passing)
+
+### Also in place (M1 — scaffold)
+
+- `GET /health` returns `{"status": "ok"}`
+- `config.py` loads settings from environment / `.env` via pydantic-settings
 - MIT license, `.gitignore`, and `exports/` drop-folder scaffolded
 
-Parsing, aggregation, LLM analysis, and the UI are planned for later milestones (see Roadmap).
+Aggregation, LLM analysis, and the UI are planned for later milestones (see Roadmap).
 
 ---
 
@@ -82,7 +86,7 @@ Only the aggregated weekly summaries and anomaly flags reach the Claude API; raw
 | Milestone | Description | Status |
 |-----------|-------------|--------|
 | M1 | Scaffold: repo layout, FastAPI skeleton, config, pinned deps | done |
-| M2 | File upload endpoint; Apple Health XML + Garmin CSV parser | planned |
+| M2 | File upload endpoint; Apple Health XML + Garmin CSV parser | done |
 | M3 | Daily/weekly aggregation; z-score anomaly detection | planned |
 | M4 | Claude API integration; prompt construction; summary response | planned |
 | M5 | Interactive charts (<!-- TODO: pick charting library -->) | planned |
@@ -110,10 +114,16 @@ healthlens/
 ├── src/
 │   └── healthlens/
 │       ├── __init__.py
-│       ├── main.py       # FastAPI app
-│       └── config.py     # Env-based settings
+│       ├── main.py         # FastAPI app + /health + /upload routes
+│       ├── config.py       # Env-based settings (pydantic-settings)
+│       └── parser.py       # (M2) Apple Health XML + CSV ingestion
 ├── tests/
-│   └── test_health_endpoint.py
+│   ├── fixtures/
+│   │   ├── sample_export.xml   # Minimal Apple Health XML fixture
+│   │   └── sample_export.csv   # Minimal CSV fixture
+│   ├── test_health_endpoint.py
+│   ├── test_parser.py
+│   └── test_upload_endpoint.py
 ├── exports/              # Drop health export files here (git-ignored)
 ├── assets/               # Screenshots / demo GIF
 ├── requirements.txt
