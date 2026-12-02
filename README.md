@@ -9,7 +9,14 @@
 
 ---
 
-## What works (M2 — data ingestion + parsing)
+## What works (M3 — analytics + anomaly detection)
+
+- `src/healthlens/stats.py` computes 7-day and 30-day rolling means for all four metrics, flags anomaly dates per metric via configurable z-score threshold (`ANOMALY_Z_THRESHOLD` env var, default 2.0), and returns a structured summary dict from `compute_summary`
+- Summary includes day-of-week patterns, highlights (`best_sleep_week_start`, `worst_step_day`, `highest_hr_day`), and rolling mean snapshots
+- `POST /upload` now returns a `summary` field alongside records, powered by `compute_summary`
+- 10 unit tests in `tests/test_stats.py` with a deterministic 60-day synthetic fixture (all passing)
+
+### Also in place (M2 — data ingestion + parsing)
 
 - `POST /upload` accepts an Apple Health `export.xml` or a Garmin/Fitbit `.csv` and returns normalised daily records as JSON
 - `src/healthlens/parser.py` parses step count, resting HR (mean per day), sleep duration (asleep records only, attributed to start date), and active energy from Apple Health XML; validates required columns for CSV uploads
@@ -60,7 +67,7 @@ healthlens/
 │   ├── main.py        # FastAPI app + route registration
 │   ├── config.py      # pydantic-settings; reads .env
 │   ├── parser.py      # (M2) Apple Health XML / Garmin CSV ingestion
-│   ├── aggregator.py  # (M3) daily/weekly roll-ups, z-score anomalies
+│   ├── stats.py       # (M3) rolling means, z-score anomalies, highlights
 │   └── analyst.py     # (M4) Claude API call, prompt construction
 ├── tests/
 ├── exports/           # Drop health export files here (git-ignored)
@@ -87,7 +94,7 @@ Only the aggregated weekly summaries and anomaly flags reach the Claude API; raw
 |-----------|-------------|--------|
 | M1 | Scaffold: repo layout, FastAPI skeleton, config, pinned deps | done |
 | M2 | File upload endpoint; Apple Health XML + Garmin CSV parser | done |
-| M3 | Daily/weekly aggregation; z-score anomaly detection | planned |
+| M3 | Daily/weekly aggregation; z-score anomaly detection | done |
 | M4 | Claude API integration; prompt construction; summary response | planned |
 | M5 | Interactive charts (<!-- TODO: pick charting library -->) | planned |
 | M6 | Demo GIF, UI polish, deployment guide | planned |
@@ -116,13 +123,15 @@ healthlens/
 │       ├── __init__.py
 │       ├── main.py         # FastAPI app + /health + /upload routes
 │       ├── config.py       # Env-based settings (pydantic-settings)
-│       └── parser.py       # (M2) Apple Health XML + CSV ingestion
+│       ├── parser.py       # (M2) Apple Health XML + CSV ingestion
+│       └── stats.py        # (M3) rolling means, z-score anomalies, highlights
 ├── tests/
 │   ├── fixtures/
 │   │   ├── sample_export.xml   # Minimal Apple Health XML fixture
 │   │   └── sample_export.csv   # Minimal CSV fixture
 │   ├── test_health_endpoint.py
 │   ├── test_parser.py
+│   ├── test_stats.py
 │   └── test_upload_endpoint.py
 ├── exports/              # Drop health export files here (git-ignored)
 ├── assets/               # Screenshots / demo GIF
