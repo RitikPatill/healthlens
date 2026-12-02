@@ -9,7 +9,16 @@
 
 ---
 
-## What works (M3 — analytics + anomaly detection)
+## What works (M4 — interactive charts UI)
+
+- `GET /` serves a single-page HTML UI (`src/healthlens/static/index.html`) via FastAPI `StaticFiles`
+- Drag-and-drop or click-to-browse file upload; no page reload required
+- On upload, four interactive Plotly.js time-series charts render client-side: Steps, Sleep Hours, Resting HR, Active Energy
+- Anomaly dates returned by `/upload` are highlighted as red scatter markers on each chart
+- Prominent medical disclaimer banner fixed to the top of the page
+- 2 new tests in `tests/test_ui_endpoint.py` (all passing)
+
+### Also in place (M3 — analytics + anomaly detection)
 
 - `src/healthlens/stats.py` computes 7-day and 30-day rolling means for all four metrics, flags anomaly dates per metric via configurable z-score threshold (`ANOMALY_Z_THRESHOLD` env var, default 2.0), and returns a structured summary dict from `compute_summary`
 - Summary includes day-of-week patterns, highlights (`best_sleep_week_start`, `worst_step_day`, `highest_hr_day`), and rolling mean snapshots
@@ -29,7 +38,7 @@
 - `config.py` loads settings from environment / `.env` via pydantic-settings
 - MIT license, `.gitignore`, and `exports/` drop-folder scaffolded
 
-Aggregation, LLM analysis, and the UI are planned for later milestones (see Roadmap).
+LLM analysis is planned for the next milestone (see Roadmap).
 
 ---
 
@@ -43,7 +52,7 @@ cd src
 uvicorn healthlens.main:app --reload
 ```
 
-Open http://localhost:8000/health — you should see `{"status": "ok"}`.
+Open http://localhost:8000 — the HealthLens UI loads. Upload an `export.xml` or `.csv` to see interactive charts with anomaly markers.
 
 To use the AI summary feature, set your Anthropic API key:
 
@@ -68,7 +77,8 @@ healthlens/
 │   ├── config.py      # pydantic-settings; reads .env
 │   ├── parser.py      # (M2) Apple Health XML / Garmin CSV ingestion
 │   ├── stats.py       # (M3) rolling means, z-score anomalies, highlights
-│   └── analyst.py     # (M4) Claude API call, prompt construction
+│   ├── static/        # (M4) single-page UI (index.html, Plotly CDN)
+│   └── analyst.py     # (M5) Claude API call, prompt construction
 ├── tests/
 ├── exports/           # Drop health export files here (git-ignored)
 ├── assets/            # Screenshots / demo GIF
@@ -95,8 +105,8 @@ Only the aggregated weekly summaries and anomaly flags reach the Claude API; raw
 | M1 | Scaffold: repo layout, FastAPI skeleton, config, pinned deps | done |
 | M2 | File upload endpoint; Apple Health XML + Garmin CSV parser | done |
 | M3 | Daily/weekly aggregation; z-score anomaly detection | done |
-| M4 | Claude API integration; prompt construction; summary response | planned |
-| M5 | Interactive charts (<!-- TODO: pick charting library -->) | planned |
+| M4 | Interactive charts UI: Plotly.js, drag-and-drop upload, anomaly markers | done |
+| M5 | Claude API integration; prompt construction; summary response | planned |
 | M6 | Demo GIF, UI polish, deployment guide | planned |
 
 ---
@@ -121,10 +131,12 @@ healthlens/
 ├── src/
 │   └── healthlens/
 │       ├── __init__.py
-│       ├── main.py         # FastAPI app + /health + /upload routes
+│       ├── main.py         # FastAPI app + /health + /upload + / routes
 │       ├── config.py       # Env-based settings (pydantic-settings)
 │       ├── parser.py       # (M2) Apple Health XML + CSV ingestion
-│       └── stats.py        # (M3) rolling means, z-score anomalies, highlights
+│       ├── stats.py        # (M3) rolling means, z-score anomalies, highlights
+│       └── static/
+│           └── index.html  # (M4) single-page UI with Plotly.js charts
 ├── tests/
 │   ├── fixtures/
 │   │   ├── sample_export.xml   # Minimal Apple Health XML fixture
@@ -132,7 +144,8 @@ healthlens/
 │   ├── test_health_endpoint.py
 │   ├── test_parser.py
 │   ├── test_stats.py
-│   └── test_upload_endpoint.py
+│   ├── test_upload_endpoint.py
+│   └── test_ui_endpoint.py
 ├── exports/              # Drop health export files here (git-ignored)
 ├── assets/               # Screenshots / demo GIF
 ├── requirements.txt
