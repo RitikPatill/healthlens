@@ -9,7 +9,16 @@
 
 ---
 
-## What works (M4 — interactive charts UI)
+## What works (M5 — LLM insight layer)
+
+- `POST /analyze` accepts the `summary` dict (from `/upload`) and returns a Server-Sent Events stream of Markdown tokens from Claude (`claude-haiku-4-5`)
+- `src/healthlens/insights.py` builds a compact (<400-token) structured prompt from the summary dict and streams responses via `anthropic.AsyncAnthropic`
+- UI gains an **AI Health Summary** panel below the charts; tokens stream in as they arrive (non-blocking — charts appear immediately)
+- Set `ANTHROPIC_API_KEY` in your environment or `.env` file to enable (see `.env.example`)
+- Errors (missing key, API failures) surface gracefully in the UI panel rather than crashing
+- 3 new tests in `tests/test_analyze_endpoint.py` (all passing)
+
+### Also in place (M4 — interactive charts UI)
 
 - `GET /` serves a single-page HTML UI (`src/healthlens/static/index.html`) via FastAPI `StaticFiles`
 - Drag-and-drop or click-to-browse file upload; no page reload required
@@ -38,7 +47,7 @@
 - `config.py` loads settings from environment / `.env` via pydantic-settings
 - MIT license, `.gitignore`, and `exports/` drop-folder scaffolded
 
-LLM analysis is planned for the next milestone (see Roadmap).
+LLM analysis (M5) is now complete — see above.
 
 ---
 
@@ -78,7 +87,7 @@ healthlens/
 │   ├── parser.py      # (M2) Apple Health XML / Garmin CSV ingestion
 │   ├── stats.py       # (M3) rolling means, z-score anomalies, highlights
 │   ├── static/        # (M4) single-page UI (index.html, Plotly CDN)
-│   └── analyst.py     # (M5) Claude API call, prompt construction
+│   └── insights.py    # (M5) Claude API call, prompt construction, SSE streaming
 ├── tests/
 ├── exports/           # Drop health export files here (git-ignored)
 ├── assets/            # Screenshots / demo GIF
@@ -106,7 +115,7 @@ Only the aggregated weekly summaries and anomaly flags reach the Claude API; raw
 | M2 | File upload endpoint; Apple Health XML + Garmin CSV parser | done |
 | M3 | Daily/weekly aggregation; z-score anomaly detection | done |
 | M4 | Interactive charts UI: Plotly.js, drag-and-drop upload, anomaly markers | done |
-| M5 | Claude API integration; prompt construction; summary response | planned |
+| M5 | Claude API integration; prompt construction; SSE streaming summary | done |
 | M6 | Demo GIF, UI polish, deployment guide | planned |
 
 ---
@@ -135,8 +144,9 @@ healthlens/
 │       ├── config.py       # Env-based settings (pydantic-settings)
 │       ├── parser.py       # (M2) Apple Health XML + CSV ingestion
 │       ├── stats.py        # (M3) rolling means, z-score anomalies, highlights
+│       ├── insights.py     # (M5) build_prompt, stream_insights (Claude SSE)
 │       └── static/
-│           └── index.html  # (M4) single-page UI with Plotly.js charts
+│           └── index.html  # (M4) single-page UI with Plotly.js charts + AI panel
 ├── tests/
 │   ├── fixtures/
 │   │   ├── sample_export.xml   # Minimal Apple Health XML fixture
@@ -145,7 +155,8 @@ healthlens/
 │   ├── test_parser.py
 │   ├── test_stats.py
 │   ├── test_upload_endpoint.py
-│   └── test_ui_endpoint.py
+│   ├── test_ui_endpoint.py
+│   └── test_analyze_endpoint.py
 ├── exports/              # Drop health export files here (git-ignored)
 ├── assets/               # Screenshots / demo GIF
 ├── requirements.txt
