@@ -83,6 +83,12 @@
       <div class="chart-container"><div id="chart-hr" style="height:300px"></div></div>
       <div class="chart-container"><div id="chart-kcal" style="height:300px"></div></div>
     </div>
+
+    <div id="ai-panel" style="display:none; margin-top:32px;">
+      <h2 style="margin-bottom:12px;">AI Health Summary</h2>
+      <div id="ai-output" style="background:#fff; border-radius:8px; padding:20px 24px;
+           white-space:pre-wrap; line-height:1.6; font-size:0.95rem; min-height:80px;"></div>
+    </div>
   </main>
 
   <script>
@@ -125,6 +131,7 @@
         }
         const data = await res.json();
         renderCharts(data);
+        streamInsights(data.summary); // non-blocking: charts show immediately
       } catch (err) {
         errorBanner.textContent = 'Upload failed: ' + err.message;
         errorBanner.style.display = 'block';
@@ -181,6 +188,38 @@
 
       chartsSection.style.display = 'block';
       chartsSection.scrollIntoView({ behavior: 'smooth' });
+    }
+
+    async function streamInsights(summary) {
+      const panel = document.getElementById('ai-panel');
+      const output = document.getElementById('ai-output');
+      panel.style.display = 'block';
+      output.textContent = '';
+
+      const res = await fetch('/analyze', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({summary})
+      });
+      if (!res.ok) { output.textContent = '(AI insights unavailable)'; return; }
+
+      const reader = res.body.getReader();
+      const decoder = new TextDecoder();
+      while (true) {
+        const {done, value} = await reader.read();
+        if (done) break;
+        const chunk = decoder.decode(value);
+        // Parse SSE lines: "data: <json-encoded-token>\n\n"
+        for (const line of chunk.split('\n')) {
+          if (line.startsWith('data: ')) {
+            try {
+              output.textContent += JSON.parse(line.slice(6));
+            } catch (_) {
+              output.textContent += line.slice(6);
+            }
+          }
+        }
+      }
     }
   </script>
 </body>
