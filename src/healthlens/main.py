@@ -1,6 +1,8 @@
 from fastapi import FastAPI, File, HTTPException, UploadFile
 
+from healthlens.config import settings
 from healthlens.parser import parse_apple_health, parse_csv
+from healthlens.stats import compute_summary
 
 app = FastAPI(title="HealthLens", version="0.1.0")
 
@@ -21,5 +23,6 @@ async def upload_file(file: UploadFile = File(...)) -> dict:
     except ValueError as e:
         raise HTTPException(status_code=422, detail=str(e))
 
+    summary = compute_summary(df, z_threshold=settings.anomaly_z_threshold)
     df["date"] = df["date"].astype(str)
-    return {"records": df.to_dict(orient="records"), "count": len(df)}
+    return {"records": df.to_dict(orient="records"), "count": len(df), "summary": summary}
