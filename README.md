@@ -1,5 +1,9 @@
 # HealthLens
 
+
+> **Video walkthrough:** https://youtu.be/5fkFBSHtipU
+> **60-second overview:** https://youtu.be/v8JjrjnBd54
+
 > Upload your Apple Health / Garmin export and get LLM-powered insights on sleep, activity, and anomalies — fully local.
 
 <!-- TODO: replace with a 5-10 second demo gif. Record with ScreenToGif on
